@@ -40,6 +40,26 @@ module Ginseng
         assert_requested(stub, times: 1)
       end
 
+      # 🔴 **`id=` を通さずに URL を書き換えても取り直す (#39)。**
+      def test_path_change_refetches
+        stub_channel('missing', 'empty')
+        uri = ChannelURI.parse('https://www.youtube.com/channel/missing')
+
+        assert_nil(uri.title)
+        uri.path = '/channel/UCSsjL41NsyqSNNbanuI0htg'
+
+        assert_equal('プリキュア公式YouTubeチャンネル', uri.title)
+      end
+
+      # ⚠ 失敗は覚えない。次に読むと取り直す。
+      def test_failures_are_not_remembered
+        WebMock.stub_request(:get, /channels/).to_return(status: 403)
+        assert_raise(Ginseng::GatewayError) {@uri.title}
+        stub_channel('UCSsjL41NsyqSNNbanuI0htg', 'channel')
+
+        assert_predicate(@uri.title, :present?)
+      end
+
       def test_data
         assert_kind_of(Hash, @uri.data)
       end
