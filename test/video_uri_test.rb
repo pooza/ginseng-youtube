@@ -101,6 +101,29 @@ module Ginseng
         end
       end
 
+      # ⚠ 説明が無くても落ちない。
+      def test_artist_without_description
+        stub_item('channelTitle' => 'A')
+
+        assert_equal('A', @uri.artist)
+      end
+
+      # 🔴 **`id=` を通さずに URL を書き換えても取り直す (#39)。** 見つからなかった結果も、画像も残さない。
+      def test_query_change_refetches
+        stub_video('missing', 'empty')
+        uri = VideoURI.parse('https://www.youtube.com/watch?v=missing')
+
+        assert_nil(uri.title)
+        uri.query_values = {'v' => 'uFfsTeExwbQ'}
+
+        assert_predicate(uri.title, :present?)
+        assert_include(uri.image_uri.to_s, 'uFfsTeExwbQ')
+        uri.query_values = {'v' => 'mwJiuNq1eHY'}
+
+        assert_equal('キミに100パーセント', uri.title)
+        assert_include(uri.image_uri.to_s, 'mwJiuNq1eHY')
+      end
+
       # ⚠ 失敗は覚えない。次に読むと取り直す。
       def test_failures_are_not_remembered
         WebMock.stub_request(:get, /videos/).to_return(status: 403)
@@ -117,17 +140,19 @@ module Ginseng
 
       # ⚠ 再生回数が非公開の動画は 0（見つからない動画の nil とは分ける）。
       def test_count_hidden
-        stub_item({})
+        [{}, {'statistics' => {}}].each do |extra|
+          stub_item({}, extra)
+          uri = VideoURI.parse(@uri.to_s)
 
-        assert_equal(0, @uri.count)
+          assert_equal(0, uri.count)
+        end
       end
 
       private
 
-      def stub_item(snippet)
-        body = {'items' => [{'id' => 'uFfsTeExwbQ', 'snippet' => snippet, 'statistics' => {}}]}
-        return WebMock.stub_request(:get, /videos/)
-            .to_return(status: 200, body: body.to_json, headers: {'Content-Type' => 'application/json'})
+      def stub_item(snippet, extra = {})
+        body = {'items' => [{'id' => 'uFfsTeExwbQ', 'snippet' => snippet}.merge(extra)]}
+        return stub_body(WebMock.stub_request(:get, /videos/), body.to_json)
       end
     end
   end

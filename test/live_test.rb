@@ -14,6 +14,12 @@ module Ginseng
         return super
       end
 
+      # ⚠ 差し替えを使うテストと一緒に読まれると、網が閉じたままのことがある。
+      def setup
+        super
+        WebMock.allow_net_connect! if defined?(WebMock)
+      end
+
       def test_videos
         [
           VideoURI.parse("https://www.youtube.com/watch?v=#{VIDEO_ID}"),

@@ -102,6 +102,18 @@ module Ginseng
         each_method {|method| assert_nil(@service.send(method, 'x'), method.to_s)}
       end
 
+      # ⚠ `items` のキーごと無い応答も、見つからない扱い。
+      def test_not_found_without_items
+        stub_body(WebMock.stub_request(:get, /googleapis/), {'pageInfo' => {'totalResults' => 0}}.to_json)
+
+        each_method {|method| assert_nil(@service.send(method, 'x'), method.to_s)}
+      end
+
+      # ⚠ 見本に無い問い合わせは、網へ出さずに失敗させる。
+      def test_unstubbed_request_is_blocked
+        assert_raise(WebMock::NetConnectNotAllowedError) {@service.lookup_video('x')}
+      end
+
       # ⚠ HTTP の失敗を、差し替えずに HTTP の層から通す（キーの誤り・割り当て量の超過は 403）。
       def test_forbidden
         body = {'error' => {'code' => 403}}

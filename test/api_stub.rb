@@ -26,9 +26,13 @@ module Ginseng
 
       # ⚠ クエリは丸ごと一致で見る（`part` が欠けると、本物は統計などを返さない）。
       def stub_api(resource, query, name)
-        return WebMock.stub_request(:get, "https://www.googleapis.com/youtube/v3/#{resource}")
-            .with(query: query.merge('key' => API_KEY))
-            .to_return(status: 200, body: fixture("#{name}.json"), headers: {'Content-Type' => 'application/json'})
+        stub = WebMock.stub_request(:get, "https://www.googleapis.com/youtube/v3/#{resource}")
+        stub.with(query: query.merge('key' => API_KEY))
+        return stub_body(stub, fixture("#{name}.json"))
+      end
+
+      def stub_body(stub, body)
+        return stub.to_return(status: 200, body:, headers: {'Content-Type' => 'application/json'})
       end
 
       def stub_video(id, name)
