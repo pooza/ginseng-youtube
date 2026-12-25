@@ -1,0 +1,26 @@
+{
+  "kind": "youtube#searchListResponse",
+  "etag": "etag",
+  "regionCode": "JP",
+  "pageInfo": {
+    "totalResults": 1,
+    "resultsPerPage": 1
+  },
+  "items": [
+    {
+      "kind": "youtube#searchResult",
+      "etag": "etag",
+      "id": {
+        "kind": "youtube#channel",
+        "channelId": "UCSsjL41NsyqSNNbanuI0htg"
+      },
+      "snippet": {
+        "publishedAt": "2013-01-01T00:00:00Z",
+        "channelId": "UCSsjL41NsyqSNNbanuI0htg",
+        "title": "プリキュア公式YouTubeチャンネル",
+        "description": "",
+        "channelTitle": "プリキュア公式YouTubeチャンネル"
+      }
+    }
+  ]
+}
