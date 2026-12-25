@@ -1,7 +1,14 @@
+require_relative 'api_stub'
+
 module Ginseng
   module YouTube
-    class VideoURITest < Test::Unit::TestCase
+    class VideoURITest < TestCase
+      include APIStub
+
       def setup
+        super
+        stub_video('uFfsTeExwbQ', 'video')
+        stub_video('mwJiuNq1eHY', 'music_video')
         @uri = VideoURI.parse('https://www.youtube.com/watch?v=uFfsTeExwbQ')
         @music_uri = VideoURI.parse('https://music.youtube.com/watch?v=mwJiuNq1eHY&list=RDAMVMmwJiuNq1eHY')
       end
@@ -17,6 +24,15 @@ module Ginseng
         assert_equal('hogefuga', @uri.id)
       end
 
+      # ⚠ `id=` のあとは、覚えていた応答を捨てて取り直す。
+      def test_id_change_refetches
+        assert_equal('uFfsTeExwbQ', @uri.data['id'])
+        stub_video('mwJiuNq1eHY', 'music_video')
+        @uri.id = 'mwJiuNq1eHY'
+
+        assert_equal('mwJiuNq1eHY', @uri.data['id'])
+      end
+
       def test_data
         assert_kind_of(Hash, @uri.data)
         assert_kind_of(Hash, @music_uri.data)
@@ -27,13 +43,15 @@ module Ginseng
         assert_equal('キミに100パーセント', @music_uri.title)
       end
 
-      def test_cnannel
+      def test_channel
         assert_equal('プリキュア公式YouTubeチャンネル', @uri.channel)
-        assert_includes(['宮本佳那子 - Topic', 'Kanako Miyamoto - Topic'], @music_uri.channel)
+        assert_equal('Kanako Miyamoto - Topic', @music_uri.channel)
+        assert_equal('UCSsjL41NsyqSNNbanuI0htg', @uri.channel_id)
       end
 
       def test_artist
         assert_equal('プリキュア公式YouTubeチャンネル', @uri.artist)
+        # ⚠ 自動生成の説明があれば、チャンネル名ではなく、英数字だけではない最初のタグを採る。
         assert_equal('宮本佳那子', @music_uri.artist)
       end
 
@@ -44,12 +62,14 @@ module Ginseng
 
       def test_image_uri
         assert_kind_of(Ginseng::URI, @uri.image_uri)
-        assert_kind_of(Ginseng::URI, @music_uri.image_uri)
+        assert_equal('https://i.ytimg.com/vi/uFfsTeExwbQ/sddefault.jpg', @uri.image_uri.to_s)
+        # ⚠ `standard` は無い動画もある。次の大きさへ落ちる。
+        assert_equal('https://i.ytimg.com/vi/mwJiuNq1eHY/hqdefault.jpg', @music_uri.image_uri.to_s)
       end
 
       def test_count
-        assert_predicate(@uri.count, :positive?)
-        assert_predicate(@music_uri.count, :positive?)
+        assert_equal(12_345_678, @uri.count)
+        assert_equal(54_321, @music_uri.count)
       end
     end
   end

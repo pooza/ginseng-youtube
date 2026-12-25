@@ -1,0 +1,55 @@
+{
+  "kind": "youtube#videoListResponse",
+  "etag": "etag",
+  "items": [
+    {
+      "kind": "youtube#video",
+      "etag": "etag",
+      "id": "uFfsTeExwbQ",
+      "snippet": {
+        "publishedAt": "2017-07-19T03:00:00Z",
+        "channelId": "UCSsjL41NsyqSNNbanuI0htg",
+        "title": "【キラキラ☆プリキュアアラモード】後期エンディング 「シュビドゥビ☆スイーツタイム」 （歌：宮本佳那子）",
+        "description": "キラキラ☆プリキュアアラモードの後期エンディング",
+        "thumbnails": {
+          "default": {
+            "url": "https://i.ytimg.com/vi/uFfsTeExwbQ/default.jpg",
+            "width": 120,
+            "height": 90
+          },
+          "medium": {
+            "url": "https://i.ytimg.com/vi/uFfsTeExwbQ/mqdefault.jpg",
+            "width": 320,
+            "height": 180
+          },
+          "high": {
+            "url": "https://i.ytimg.com/vi/uFfsTeExwbQ/hqdefault.jpg",
+            "width": 480,
+            "height": 360
+          },
+          "standard": {
+            "url": "https://i.ytimg.com/vi/uFfsTeExwbQ/sddefault.jpg",
+            "width": 640,
+            "height": 480
+          }
+        },
+        "channelTitle": "プリキュア公式YouTubeチャンネル",
+        "tags": [
+          "プリキュア"
+        ],
+        "categoryId": "10",
+        "liveBroadcastContent": "none"
+      },
+      "statistics": {
+        "viewCount": "12345678",
+        "likeCount": "1",
+        "favoriteCount": "0",
+        "commentCount": "0"
+      }
+    }
+  ],
+  "pageInfo": {
+    "totalResults": 1,
+    "resultsPerPage": 1
+  }
+}

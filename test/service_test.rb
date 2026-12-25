@@ -1,11 +1,17 @@
+require_relative 'api_stub'
+
 module Ginseng
   module YouTube
-    class ServiceTest < Test::Unit::TestCase
+    class ServiceTest < TestCase
+      include APIStub
+
       def setup
+        super
         @service = Service.new
       end
 
       def test_lookup_video
+        stub_video('uFfsTeExwbQ', 'video')
         video = @service.lookup_video('uFfsTeExwbQ')
 
         assert_kind_of(Hash, video)
@@ -14,6 +20,7 @@ module Ginseng
       end
 
       def test_lookup_channel
+        stub_channel('UCSsjL41NsyqSNNbanuI0htg', 'channel')
         channel = @service.lookup_channel('UCSsjL41NsyqSNNbanuI0htg')
 
         assert_kind_of(Hash, channel)
@@ -80,12 +87,39 @@ module Ginseng
       end
 
       def test_search_channels
-        channels = @service.search_channels('@precure')
+        stub_search('@precure', 'search_channels')
+        channel = @service.search_channels('@precure')
 
-        assert_kind_of(Hash, channels)
+        assert_equal('UCSsjL41NsyqSNNbanuI0htg', channel.dig('id', 'channelId'))
+      end
+
+      # 見つからないときは、例外ではなく nil。
+      def test_not_found
+        stub_video('x', 'empty')
+        stub_channel('x', 'empty')
+        stub_search('x', 'empty')
+
+        each_method {|method| assert_nil(@service.send(method, 'x'), method.to_s)}
+      end
+
+      # ⚠ HTTP の失敗を、差し替えずに HTTP の層から通す（キーの誤り・割り当て量の超過は 403）。
+      def test_forbidden
+        body = {'error' => {'code' => 403}}
+        WebMock.stub_request(:get, %r{\Ahttps://www\.googleapis\.com/youtube/v3/})
+          .to_return(status: 403, body: body.to_json, headers: {'Content-Type' => 'application/json'})
+        each_method do |method|
+          error = assert_raise(Ginseng::GatewayError) {@service.send(method, 'x')}
+          assert_equal(403, error.source_status)
+          assert_equal(body, error.source_body)
+          assert_not_include(error.message, API_KEY)
+        end
       end
 
       private
+
+      def stub_search(keyword, name)
+        return stub_api('search', {'part' => 'snippet', 'q' => keyword, 'type' => 'channel'}, name)
+      end
 
       # ⚠ `define_singleton_method` に `&block` をそのまま渡すと引数の数が厳密になる（`get` は引数を取る）。
       def stub_get(&block)
