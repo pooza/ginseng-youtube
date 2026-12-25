@@ -14,16 +14,20 @@ module Ginseng
 
       def id=(id)
         self.path = "/channel/#{id}"
-        @data = nil
+        @fetched = false
       end
 
+      # 見つからなければ nil。⚠ **nil も覚える (#39)。** 覚えないと、項目を読むたびに API を呼んで割り当て量を使う。
+      # ⚠ 失敗（例外）は覚えない。
       def data
-        @data ||= @service.lookup_channel(id)
+        return @data if @fetched
+        @data = @service.lookup_channel(id)
+        @fetched = true
         return @data
       end
 
       def title
-        return data.dig('snippet', 'title')
+        return data&.dig('snippet', 'title')
       end
     end
   end
