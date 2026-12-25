@@ -18,11 +18,16 @@ module Ginseng
         values = query_values
         values['v'] = id
         self.query_values = values
-        @data = nil
+        @fetched = false
+        @image_uri = nil
       end
 
+      # 見つからなければ nil。⚠ **nil も覚える (#39)。** 覚えないと、項目を読むたびに API を呼んで割り当て量を使う。
+      # ⚠ 失敗（例外）は覚えない。
       def data
-        @data ||= @service.lookup_video(id)
+        return @data if @fetched
+        @data = @service.lookup_video(id)
+        @fetched = true
         return @data
       end
 
@@ -32,8 +37,8 @@ module Ginseng
 
       def image_uri
         unless @image_uri
-          ['standard', 'high', 'medium', 'deault'].each do |size|
-            next unless url = data.dig('snippet', 'thumbnails', size, 'url')
+          ['standard', 'high', 'medium', 'default'].each do |size|
+            next unless url = data&.dig('snippet', 'thumbnails', size, 'url')
             next unless uri = Ginseng::URI.parse(url)
             next unless uri.absolute?
             return @image_uri = uri
@@ -43,15 +48,15 @@ module Ginseng
       end
 
       def title
-        return data.dig('snippet', 'title')
+        return data&.dig('snippet', 'title')
       end
 
       def channel_title
-        return data.dig('snippet', 'channelTitle')
+        return data&.dig('snippet', 'channelTitle')
       end
 
       def channel_id
-        return data.dig('snippet', 'channelId')
+        return data&.dig('snippet', 'channelId')
       end
 
       def channel
@@ -60,13 +65,14 @@ module Ginseng
 
       def artist
         if auto_generated_description?
-          tags = data.dig('snippet', 'tags')
+          # ⚠ `tags` の無い動画もある (#39)。その場合はチャンネル名から採る。
+          tags = data.dig('snippet', 'tags') || []
           tags.each do |tag|
             return tag unless tag.match?('^[ _a-zA-Z0-9]+$')
           end
           return tags.first if tags.first
         end
-        return channel.sub(/ - Topic$/, '') if music?
+        return channel&.sub(/ - Topic$/, '') if music?
         return channel
       end
 
@@ -75,6 +81,7 @@ module Ginseng
         return false
       end
 
+      # ⚠ 見つからない動画は nil、再生回数が非公開の動画は 0。
       def view_count
         return nil unless data
         return data['statistics']['viewCount'].to_i

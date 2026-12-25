@@ -30,6 +30,16 @@ module Ginseng
         assert_nil(@uri.data)
       end
 
+      # 見つからないチャンネルは、例外ではなく nil。API を呼ぶのは 1 回だけ (#39)。
+      def test_not_found
+        stub = stub_channel('missing', 'empty')
+        uri = ChannelURI.parse('https://www.youtube.com/channel/missing')
+
+        assert_nil(uri.title)
+        assert_nil(uri.data)
+        assert_requested(stub, times: 1)
+      end
+
       def test_data
         assert_kind_of(Hash, @uri.data)
       end
